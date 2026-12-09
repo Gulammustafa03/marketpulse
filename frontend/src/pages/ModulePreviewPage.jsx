@@ -6,8 +6,8 @@ import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 
 const MODULE_PIPELINE = [
   { id: 'M0', name: 'Foundation & 9-Collection Schema', branch: 'feat/module-0-foundation', status: 'Done' },
-  { id: 'M1', name: 'Authentication & RBAC Users', branch: 'feat/module-1-auth-users', status: 'Active' },
-  { id: 'M2', name: 'Company & Account Intelligence', branch: 'feat/module-2-companies', status: 'Queued' },
+  { id: 'M1', name: 'Authentication & RBAC Users', branch: 'feat/module-1-auth-users', status: 'Done' },
+  { id: 'M2', name: 'Company & Account Intelligence', branch: 'feat/module-2-companies', status: 'Active' },
   { id: 'M3', name: 'Contacts & 7-Stage Leads Pipeline', branch: 'feat/module-3-contacts-leads', status: 'Queued' },
   { id: 'M4', name: 'AureliaERP Demo & Activity Tracking', branch: 'feat/module-4-activity-tracking', status: 'Queued' },
   { id: 'M5', name: 'Buying Intent Scoring Engine', branch: 'feat/module-5-intent-scoring', status: 'Queued' },
@@ -31,7 +31,7 @@ export function ModulePreviewPage({ apiStatus, loading, sectionTitle }) {
           <div>
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <Badge tone="gold" mono>
-                MODULE 1 · AUTH &amp; RBAC
+                MODULE 2 · COMPANIES
               </Badge>
               <Badge tone={apiStatus?.connected ? 'emerald' : 'amber'} mono>
                 {apiStatus?.connected ? 'API + MONGODB LIVE' : 'CONNECTING'}
@@ -100,7 +100,7 @@ export function ModulePreviewPage({ apiStatus, loading, sectionTitle }) {
                 <dt className="text-[#5B616E]">Active Branch</dt>
                 <dd className="inline-flex items-center gap-1 font-mono text-[#B47B2B]">
                   <GitBranch className="h-3.5 w-3.5" />
-                  feat/module-1-auth-users
+                  feat/module-2-companies
                 </dd>
               </div>
             </dl>

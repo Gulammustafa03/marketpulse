@@ -9,6 +9,8 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { UserManagementPage } from './pages/UserManagementPage';
+import { CompaniesPage } from './pages/CompaniesPage';
+import { CompanyDetailsPage } from './pages/CompanyDetailsPage';
 
 function PublicOnlyRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
@@ -51,16 +53,8 @@ function AppRoutes({ apiStatus, healthLoading }) {
       <Route path="/profile" element={wrapWithShell(<ProfilePage />)} />
       <Route path="/users" element={wrapWithShell(<UserManagementPage />, ['Admin'])} />
 
-      <Route
-        path="/companies"
-        element={wrapWithShell(
-          <ModulePreviewPage
-            apiStatus={apiStatus}
-            loading={healthLoading}
-            sectionTitle="Companies Directory — Scheduled for Module 2"
-          />
-        )}
-      />
+      <Route path="/companies" element={wrapWithShell(<CompaniesPage />)} />
+      <Route path="/companies/:id" element={wrapWithShell(<CompanyDetailsPage />)} />
       <Route
         path="/contacts"
         element={wrapWithShell(
