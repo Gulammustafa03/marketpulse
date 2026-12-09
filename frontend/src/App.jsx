@@ -1,12 +1,137 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import api from './services/api';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AppShell } from './components/layout/AppShell';
 import { ModulePreviewPage } from './pages/ModulePreviewPage';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { UserManagementPage } from './pages/UserManagementPage';
+
+function PublicOnlyRoute({ children }) {
+  const { isAuthenticated, loading } = useAuth();
+  if (loading) return null;
+  return isAuthenticated ? <Navigate to="/" replace /> : children;
+}
+
+function AppRoutes({ apiStatus, healthLoading }) {
+  const wrapWithShell = (element, allowedRoles = null) => (
+    <ProtectedRoute allowedRoles={allowedRoles}>
+      <AppShell apiStatus={apiStatus}>{element}</AppShell>
+    </ProtectedRoute>
+  );
+
+  return (
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          <PublicOnlyRoute>
+            <LoginPage />
+          </PublicOnlyRoute>
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          <PublicOnlyRoute>
+            <RegisterPage />
+          </PublicOnlyRoute>
+        }
+      />
+
+      <Route
+        path="/"
+        element={wrapWithShell(
+          <ModulePreviewPage apiStatus={apiStatus} loading={healthLoading} />
+        )}
+      />
+      <Route path="/profile" element={wrapWithShell(<ProfilePage />)} />
+      <Route path="/users" element={wrapWithShell(<UserManagementPage />, ['Admin'])} />
+
+      <Route
+        path="/companies"
+        element={wrapWithShell(
+          <ModulePreviewPage
+            apiStatus={apiStatus}
+            loading={healthLoading}
+            sectionTitle="Companies Directory — Scheduled for Module 2"
+          />
+        )}
+      />
+      <Route
+        path="/contacts"
+        element={wrapWithShell(
+          <ModulePreviewPage
+            apiStatus={apiStatus}
+            loading={healthLoading}
+            sectionTitle="Contacts Directory — Scheduled for Module 3"
+          />
+        )}
+      />
+      <Route
+        path="/leads"
+        element={wrapWithShell(
+          <ModulePreviewPage
+            apiStatus={apiStatus}
+            loading={healthLoading}
+            sectionTitle="Leads Pipeline — Scheduled for Module 3"
+          />,
+          ['Admin', 'Sales Manager', 'Sales Representative']
+        )}
+      />
+      <Route
+        path="/campaigns"
+        element={wrapWithShell(
+          <ModulePreviewPage
+            apiStatus={apiStatus}
+            loading={healthLoading}
+            sectionTitle="Marketing Campaigns — Scheduled for Module 6"
+          />,
+          ['Admin', 'Marketing Manager', 'Sales Manager']
+        )}
+      />
+      <Route
+        path="/tasks"
+        element={wrapWithShell(
+          <ModulePreviewPage
+            apiStatus={apiStatus}
+            loading={healthLoading}
+            sectionTitle="Follow-Up Tasks — Scheduled for Module 8"
+          />,
+          ['Admin', 'Sales Manager', 'Sales Representative']
+        )}
+      />
+      <Route
+        path="/notifications"
+        element={wrapWithShell(
+          <ModulePreviewPage
+            apiStatus={apiStatus}
+            loading={healthLoading}
+            sectionTitle="Notifications Center — Scheduled for Module 8"
+          />
+        )}
+      />
+      <Route
+        path="/erp-demo"
+        element={wrapWithShell(
+          <ModulePreviewPage
+            apiStatus={apiStatus}
+            loading={healthLoading}
+            sectionTitle="AureliaERP Demo Microsite — Scheduled for Module 4"
+          />
+        )}
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
 
 function App() {
   const [apiStatus, setApiStatus] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [healthLoading, setHealthLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -23,7 +148,7 @@ function App() {
         }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setHealthLoading(false);
       });
 
     return () => {
@@ -33,94 +158,9 @@ function App() {
 
   return (
     <BrowserRouter>
-      <AppShell apiStatus={apiStatus}>
-        <Routes>
-          <Route
-            path="/"
-            element={<ModulePreviewPage apiStatus={apiStatus} loading={loading} />}
-          />
-          <Route
-            path="/companies"
-            element={
-              <ModulePreviewPage
-                apiStatus={apiStatus}
-                loading={loading}
-                sectionTitle="Companies Directory — Scheduled for Module 2"
-              />
-            }
-          />
-          <Route
-            path="/contacts"
-            element={
-              <ModulePreviewPage
-                apiStatus={apiStatus}
-                loading={loading}
-                sectionTitle="Contacts Directory — Scheduled for Module 3"
-              />
-            }
-          />
-          <Route
-            path="/leads"
-            element={
-              <ModulePreviewPage
-                apiStatus={apiStatus}
-                loading={loading}
-                sectionTitle="Leads Pipeline — Scheduled for Module 3"
-              />
-            }
-          />
-          <Route
-            path="/campaigns"
-            element={
-              <ModulePreviewPage
-                apiStatus={apiStatus}
-                loading={loading}
-                sectionTitle="Marketing Campaigns — Scheduled for Module 6"
-              />
-            }
-          />
-          <Route
-            path="/tasks"
-            element={
-              <ModulePreviewPage
-                apiStatus={apiStatus}
-                loading={loading}
-                sectionTitle="Follow-Up Tasks — Scheduled for Module 8"
-              />
-            }
-          />
-          <Route
-            path="/notifications"
-            element={
-              <ModulePreviewPage
-                apiStatus={apiStatus}
-                loading={loading}
-                sectionTitle="Notifications Center — Scheduled for Module 8"
-              />
-            }
-          />
-          <Route
-            path="/users"
-            element={
-              <ModulePreviewPage
-                apiStatus={apiStatus}
-                loading={loading}
-                sectionTitle="User Management — Scheduled for Module 1"
-              />
-            }
-          />
-          <Route
-            path="/erp-demo"
-            element={
-              <ModulePreviewPage
-                apiStatus={apiStatus}
-                loading={loading}
-                sectionTitle="AureliaERP Demo Microsite — Scheduled for Module 4"
-              />
-            }
-          />
-        </Routes>
-      </AppShell>
+      <AuthProvider>
+        <AppRoutes apiStatus={apiStatus} healthLoading={healthLoading} />
+      </AuthProvider>
     </BrowserRouter>
   );
 }

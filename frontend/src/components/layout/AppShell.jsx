@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Building2,
@@ -13,37 +13,68 @@ import {
   Menu,
   X,
   Gem,
+  LogOut,
+  UserCircle2,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+
+const ALL_ROLES = ['Admin', 'Sales Manager', 'Sales Representative', 'Marketing Manager'];
 
 const NAV_SECTIONS = [
   {
     label: 'Intelligence',
     items: [
-      { to: '/', label: 'Command Center', icon: LayoutDashboard, badge: 'M0' },
-      { to: '/companies', label: 'Companies', icon: Building2, badge: 'M2' },
-      { to: '/contacts', label: 'Contacts', icon: Users, badge: 'M3' },
-      { to: '/leads', label: 'Leads Pipeline', icon: Target, badge: 'M3' },
+      { to: '/', label: 'Command Center', icon: LayoutDashboard, badge: 'M0', roles: ALL_ROLES },
+      { to: '/companies', label: 'Companies', icon: Building2, badge: 'M2', roles: ALL_ROLES },
+      { to: '/contacts', label: 'Contacts', icon: Users, badge: 'M3', roles: ALL_ROLES },
+      {
+        to: '/leads',
+        label: 'Leads Pipeline',
+        icon: Target,
+        badge: 'M3',
+        roles: ['Admin', 'Sales Manager', 'Sales Representative'],
+      },
     ],
   },
   {
     label: 'Go-To-Market',
     items: [
-      { to: '/campaigns', label: 'Campaigns', icon: Megaphone, badge: 'M6' },
-      { to: '/tasks', label: 'Follow-Up Tasks', icon: CheckSquare, badge: 'M8' },
-      { to: '/notifications', label: 'Notifications', icon: Bell, badge: 'M8' },
+      {
+        to: '/campaigns',
+        label: 'Campaigns',
+        icon: Megaphone,
+        badge: 'M6',
+        roles: ['Admin', 'Marketing Manager', 'Sales Manager'],
+      },
+      {
+        to: '/tasks',
+        label: 'Follow-Up Tasks',
+        icon: CheckSquare,
+        badge: 'M8',
+        roles: ['Admin', 'Sales Manager', 'Sales Representative'],
+      },
+      { to: '/notifications', label: 'Notifications', icon: Bell, badge: 'M8', roles: ALL_ROLES },
     ],
   },
   {
     label: 'Administration',
     items: [
-      { to: '/users', label: 'User Management', icon: ShieldCheck, badge: 'M1' },
-      { to: '/erp-demo', label: 'AureliaERP Demo', icon: Globe, badge: 'M4' },
+      { to: '/users', label: 'User Management', icon: ShieldCheck, badge: 'M1', roles: ['Admin'] },
+      { to: '/profile', label: 'Profile & Security', icon: UserCircle2, badge: 'M1', roles: ALL_ROLES },
+      { to: '/erp-demo', label: 'AureliaERP Demo', icon: Globe, badge: 'M4', roles: ALL_ROLES },
     ],
   },
 ];
 
 export function AppShell({ children, apiStatus }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-[#111318] text-[#E6E4DD]">
@@ -70,66 +101,77 @@ export function AppShell({ children, apiStatus }) {
         </button>
       </div>
 
-      {/* Navigation Sections */}
+      {/* Role-Scoped Navigation */}
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
-        {NAV_SECTIONS.map((section) => (
-          <div key={section.label}>
-            <div className="mb-2 px-2.5 font-mono text-[10px] font-medium uppercase tracking-widest text-[#7E8594]">
-              {section.label}
+        {NAV_SECTIONS.map((section) => {
+          const visibleItems = section.items.filter(
+            (item) => !user || item.roles.includes(user.role)
+          );
+          if (visibleItems.length === 0) return null;
+
+          return (
+            <div key={section.label}>
+              <div className="mb-2 px-2.5 font-mono text-[10px] font-medium uppercase tracking-widest text-[#7E8594]">
+                {section.label}
+              </div>
+              <ul className="space-y-1">
+                {visibleItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.to}>
+                      <NavLink
+                        to={item.to}
+                        end={item.to === '/'}
+                        onClick={() => setMobileOpen(false)}
+                        className={({ isActive }) =>
+                          `flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
+                            isActive
+                              ? 'bg-white/10 text-white shadow-[inset_2px_0_0_#B47B2B]'
+                              : 'text-[#A8AEB9] hover:bg-white/5 hover:text-white'
+                          }`
+                        }
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Icon className="h-4 w-4 shrink-0 text-[#C79A52]" />
+                          <span>{item.label}</span>
+                        </span>
+                        <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-[#8E94A0]">
+                          {item.badge}
+                        </span>
+                      </NavLink>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
-            <ul className="space-y-1">
-              {section.items.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <li key={item.to}>
-                    <NavLink
-                      to={item.to}
-                      end={item.to === '/'}
-                      onClick={() => setMobileOpen(false)}
-                      className={({ isActive }) =>
-                        `flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
-                          isActive
-                            ? 'bg-white/10 text-white shadow-[inset_2px_0_0_#B47B2B]'
-                            : 'text-[#A8AEB9] hover:bg-white/5 hover:text-white'
-                        }`
-                      }
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Icon className="h-4 w-4 shrink-0 text-[#C79A52]" />
-                        <span>{item.label}</span>
-                      </span>
-                      <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-[#8E94A0]">
-                        {item.badge}
-                      </span>
-                    </NavLink>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+          );
+        })}
       </nav>
 
-      {/* Workspace Footer */}
-      <div className="border-t border-white/10 px-4 py-3.5">
-        <div className="flex items-center justify-between text-[11px]">
-          <span className="text-[#9CA3AF]">Vertical Focus</span>
-          <span className="font-mono text-[#E3BA78]">Jewellery ERP</span>
-        </div>
-        <div className="mt-1.5 flex items-center justify-between text-[11px]">
-          <span className="text-[#9CA3AF]">Active Build</span>
-          <span className="font-mono text-white">Module 0</span>
-        </div>
+      {/* Active User Footer */}
+      <div className="border-t border-white/10 p-4">
+        {user && (
+          <div className="mb-3 rounded-lg bg-white/5 p-3">
+            <div className="truncate text-xs font-semibold text-white">{user.name}</div>
+            <div className="mt-0.5 truncate font-mono text-[10px] text-[#E3BA78]">{user.role}</div>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-[#D1D5DB] transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          Sign Out
+        </button>
       </div>
     </div>
   );
 
   return (
     <div className="flex min-h-screen bg-[#F7F6F2] text-[#111318]">
-      {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 lg:block">{sidebarContent}</aside>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="w-64 shrink-0">{sidebarContent}</div>
@@ -140,7 +182,6 @@ export function AppShell({ children, apiStatus }) {
         </div>
       )}
 
-      {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#E4E1D8] bg-white/90 px-4 backdrop-blur-sm sm:px-6">
           <div className="flex items-center gap-3">
@@ -153,9 +194,11 @@ export function AppShell({ children, apiStatus }) {
               <Menu className="h-4 w-4" />
             </button>
             <div className="flex items-center gap-2 text-xs text-[#5B616E]">
-              <span className="font-mono uppercase tracking-wider text-[#B47B2B]">Workspace</span>
+              <span className="font-mono uppercase tracking-wider text-[#B47B2B]">MarketPulse</span>
               <span>/</span>
-              <span className="font-medium text-[#111318]">Foundation & Telemetry</span>
+              <span className="font-medium text-[#111318]">
+                {user ? `${user.role} Workspace` : 'Workspace'}
+              </span>
             </div>
           </div>
 
@@ -167,7 +210,7 @@ export function AppShell({ children, apiStatus }) {
                 }`}
               />
               <span className="font-mono text-[11px] text-[#3F4450]">
-                {apiStatus?.connected ? 'MongoDB Connected' : 'Checking API...'}
+                {apiStatus?.connected ? 'MongoDB Live' : 'Checking API'}
               </span>
             </div>
           </div>
