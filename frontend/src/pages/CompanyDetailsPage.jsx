@@ -6,8 +6,11 @@ import {
   Building2,
   ExternalLink,
   Globe,
+  Mail,
   MapPin,
   Pencil,
+  Phone,
+  Plus,
   Target,
   Users,
 } from 'lucide-react';
@@ -21,6 +24,8 @@ import { AlertBanner } from '../components/ui/AlertBanner';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { EmptyState } from '../components/ui/EmptyState';
 import { CompanyFormModal } from '../components/companies/CompanyFormModal';
+import { ContactFormModal } from '../components/contacts/ContactFormModal';
+import { LeadFormModal } from '../components/leads/LeadFormModal';
 import { formatCurrencyCompact, formatDateShort } from '../utils/formatters';
 
 export function CompanyDetailsPage() {
@@ -32,25 +37,37 @@ export function CompanyDetailsPage() {
 
   const [company, setCompany] = useState(null);
   const [counts, setCounts] = useState({ contactsCount: 0, leadsCount: 0, activitiesCount: 0 });
+  const [contacts, setContacts] = useState([]);
+  const [leads, setLeads] = useState([]);
   const [reps, setReps] = useState([]);
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [modalOpen, setModalOpen] = useState(false);
+  const [companyModalOpen, setCompanyModalOpen] = useState(false);
+  const [contactModalOpen, setContactModalOpen] = useState(false);
+  const [leadModalOpen, setLeadModalOpen] = useState(false);
 
   const loadCompany = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const res = await api.get(`/companies/${id}`);
-      setCompany(res.data.company);
-      setCounts(res.data.counts || { contactsCount: 0, leadsCount: 0, activitiesCount: 0 });
+      const [companyRes, contactsRes, leadsRes] = await Promise.all([
+        api.get(`/companies/${id}`),
+        api.get('/contacts', { params: { companyId: id, limit: 50 } }),
+        hasRole('Admin', 'Sales Manager', 'Sales Representative')
+          ? api.get('/leads', { params: { companyId: id, limit: 50 } })
+          : Promise.resolve({ data: { leads: [] } }),
+      ]);
+      setCompany(companyRes.data.company);
+      setCounts(companyRes.data.counts || { contactsCount: 0, leadsCount: 0, activitiesCount: 0 });
+      setContacts(contactsRes.data.contacts || []);
+      setLeads(leadsRes.data.leads || []);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, hasRole]);
 
   useEffect(() => {
     loadCompany();
@@ -64,9 +81,19 @@ export function CompanyDetailsPage() {
       .catch(() => {});
   }, [canAssign]);
 
-  const handleUpdate = async (payload) => {
+  const handleUpdateCompany = async (payload) => {
     const res = await api.put(`/companies/${id}`, payload);
     setCompany(res.data.company);
+  };
+
+  const handleCreateContact = async (payload) => {
+    await api.post('/contacts', payload);
+    loadCompany();
+  };
+
+  const handleCreateLead = async (payload) => {
+    await api.post('/leads', payload);
+    loadCompany();
   };
 
   if (loading) {
@@ -87,8 +114,8 @@ export function CompanyDetailsPage() {
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: Building2 },
-    { id: 'contacts', label: `Contacts (${counts.contactsCount})`, icon: Users },
-    { id: 'leads', label: `Leads (${counts.leadsCount})`, icon: Target },
+    { id: 'contacts', label: `Contacts (${contacts.length})`, icon: Users },
+    { id: 'leads', label: `Leads (${leads.length})`, icon: Target },
     { id: 'timeline', label: `Activity Timeline (${counts.activitiesCount})`, icon: Activity },
   ];
 
@@ -103,7 +130,7 @@ export function CompanyDetailsPage() {
           All Companies
         </Link>
         {canEdit && (
-          <Button size="sm" variant="outline" onClick={() => setModalOpen(true)}>
+          <Button size="sm" variant="outline" onClick={() => setCompanyModalOpen(true)}>
             <Pencil className="h-3.5 w-3.5" />
             Edit Account
           </Button>
@@ -175,7 +202,6 @@ export function CompanyDetailsPage() {
         </div>
       </Card>
 
-      {/* Tab Content */}
       {activeTab === 'overview' && (
         <div className="grid gap-6 lg:grid-cols-12">
           <Card className="lg:col-span-7" title="Firmographics & Account Ownership">
@@ -235,19 +261,106 @@ export function CompanyDetailsPage() {
       )}
 
       {activeTab === 'contacts' && (
-        <EmptyState
-          icon={Users}
-          title="Company Contacts Workspace"
-          description="Stakeholder contacts (CEO, IT Manager, Procurement) for this account will be managed here in Module 3."
-        />
+        <Card
+          title="Key Stakeholders"
+          subtitle={`Contacts associated with ${company.name}`}
+          action={
+            canEdit && (
+              <Button size="sm" onClick={() => setContactModalOpen(true)}>
+                <Plus className="h-3.5 w-3.5" />
+                Add Contact
+              </Button>
+            )
+          }
+        >
+          {contacts.length === 0 ? (
+            <EmptyState
+              icon={Users}
+              title="No contacts recorded"
+              description="Add the CEO, IT Manager, or Marketing decision makers for this company."
+            />
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {contacts.map((ct) => (
+                <div
+                  key={ct._id}
+                  className="rounded-xl border border-[#EFECE4] bg-[#FAF9F6] p-4 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#111318]">
+                      {ct.firstName} {ct.lastName}
+                    </span>
+                    {ct.isPrimary && <Badge tone="gold">Primary</Badge>}
+                  </div>
+                  <div className="mt-0.5 text-[#5B616E]">{ct.designation}</div>
+                  <div className="mt-3 space-y-1 font-mono text-[11px] text-[#3F4450]">
+                    <div className="flex items-center gap-1.5 truncate">
+                      <Mail className="h-3 w-3 text-[#B47B2B]" />
+                      {ct.email}
+                    </div>
+                    {ct.phone && (
+                      <div className="flex items-center gap-1.5">
+                        <Phone className="h-3 w-3 text-[#B47B2B]" />
+                        {ct.phone}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
       )}
 
       {activeTab === 'leads' && (
-        <EmptyState
-          icon={Target}
-          title="Account Sales Leads"
-          description="Opportunities and 7-stage pipeline tracking linked to this company will activate in Module 3."
-        />
+        <Card
+          title="Account Opportunities"
+          subtitle="Sales leads linked to this account"
+          action={
+            canEdit && (
+              <Button size="sm" onClick={() => setLeadModalOpen(true)}>
+                <Plus className="h-3.5 w-3.5" />
+                Create Lead
+              </Button>
+            )
+          }
+        >
+          {leads.length === 0 ? (
+            <EmptyState
+              icon={Target}
+              title="No sales leads yet"
+              description="Create a pipeline opportunity to start tracking stages and follow-ups."
+            />
+          ) : (
+            <div className="divide-y divide-[#F0EEE8]">
+              {leads.map((lead) => (
+                <div
+                  key={lead._id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0 text-xs"
+                >
+                  <div>
+                    <div className="font-semibold text-[#111318]">{lead.title}</div>
+                    <div className="mt-0.5 text-[#5B616E]">
+                      Owner: {lead.assignedTo?.name || 'Unassigned'} · Follow-up:{' '}
+                      {formatDateShort(lead.nextFollowUp)}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono font-semibold tabular-nums">
+                      {formatCurrencyCompact(lead.estimatedValue)}
+                    </span>
+                    <Badge tone={lead.status === 'Converted' ? 'emerald' : 'gold'}>
+                      {lead.status}
+                    </Badge>
+                    <Link to="/leads" className="text-[#B47B2B] hover:underline">
+                      Open Pipeline
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
       )}
 
       {activeTab === 'timeline' && (
@@ -259,12 +372,30 @@ export function CompanyDetailsPage() {
       )}
 
       <CompanyFormModal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onSave={handleUpdate}
+        open={companyModalOpen}
+        onClose={() => setCompanyModalOpen(false)}
+        onSave={handleUpdateCompany}
         editingCompany={company}
         reps={reps}
         canAssignRep={canAssign}
+      />
+
+      <ContactFormModal
+        open={contactModalOpen}
+        onClose={() => setContactModalOpen(false)}
+        onSave={handleCreateContact}
+        companies={[company]}
+        lockedCompanyId={company._id}
+      />
+
+      <LeadFormModal
+        open={leadModalOpen}
+        onClose={() => setLeadModalOpen(false)}
+        onSave={handleCreateLead}
+        companies={[company]}
+        reps={reps}
+        canAssign={canAssign}
+        lockedCompanyId={company._id}
       />
     </div>
   );
