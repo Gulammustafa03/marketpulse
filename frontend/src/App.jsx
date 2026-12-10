@@ -13,6 +13,8 @@ import { CompaniesPage } from './pages/CompaniesPage';
 import { CompanyDetailsPage } from './pages/CompanyDetailsPage';
 import { ContactsPage } from './pages/ContactsPage';
 import { LeadsPage } from './pages/LeadsPage';
+import { CampaignsPage } from './pages/CampaignsPage';
+import { CampaignDetailsPage } from './pages/CampaignDetailsPage';
 import { AureliaProvider } from './pages/demo/AureliaContext';
 import { AureliaLayout } from './pages/demo/AureliaLayout';
 import { DemoHomePage } from './pages/demo/DemoHomePage';
@@ -75,11 +77,14 @@ function AppRoutes({ apiStatus, healthLoading }) {
       <Route
         path="/campaigns"
         element={wrapWithShell(
-          <ModulePreviewPage
-            apiStatus={apiStatus}
-            loading={healthLoading}
-            sectionTitle="Marketing Campaigns — Scheduled for Module 6"
-          />,
+          <CampaignsPage />,
+          ['Admin', 'Marketing Manager', 'Sales Manager']
+        )}
+      />
+      <Route
+        path="/campaigns/:id"
+        element={wrapWithShell(
+          <CampaignDetailsPage />,
           ['Admin', 'Marketing Manager', 'Sales Manager']
         )}
       />

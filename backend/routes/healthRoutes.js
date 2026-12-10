@@ -15,7 +15,7 @@ router.get('/', (_req, res) => {
   res.status(200).json({
     success: true,
     service: 'MarketPulse API',
-    module: 'Module 5 — Buying Intent Scoring Engine',
+    module: 'Module 6 — Marketing Campaign Management',
     timestamp: new Date().toISOString(),
     database: {
       status: DB_STATES[readyState] || 'unknown',
