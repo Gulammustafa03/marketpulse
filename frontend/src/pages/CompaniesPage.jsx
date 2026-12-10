@@ -49,6 +49,7 @@ export function CompaniesPage() {
     location: '',
     companySize: '',
     status: '',
+    intentTier: '',
     sortBy: 'intentScore',
     sortOrder: 'desc',
     includeArchived: false,
@@ -85,6 +86,7 @@ export function CompaniesPage() {
             ...(filters.location ? { location: filters.location } : {}),
             ...(filters.companySize ? { companySize: filters.companySize } : {}),
             ...(filters.status ? { status: filters.status } : {}),
+            ...(filters.intentTier ? { intentTier: filters.intentTier } : {}),
             sortBy: filters.sortBy,
             sortOrder: filters.sortOrder,
             includeArchived: String(filters.includeArchived),
@@ -150,6 +152,7 @@ export function CompaniesPage() {
       location: '',
       companySize: '',
       status: '',
+      intentTier: '',
       sortBy: 'intentScore',
       sortOrder: 'desc',
       includeArchived: false,
@@ -295,6 +298,16 @@ export function CompaniesPage() {
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0EEE8] pt-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={filters.intentTier}
+              onChange={(e) => setFilters({ ...filters, intentTier: e.target.value })}
+              className="rounded-md border border-[#E4E1D8] bg-[#FAF9F6] px-2.5 py-1 text-xs text-[#111318]"
+            >
+              <option value="">All Intent Tiers</option>
+              <option value="High">High Intent (70–100)</option>
+              <option value="Medium">Medium Intent (40–69)</option>
+              <option value="Low">Low Intent (0–39)</option>
+            </select>
             <span className="text-[#5B616E]">Sort by:</span>
             <select
               value={filters.sortBy}

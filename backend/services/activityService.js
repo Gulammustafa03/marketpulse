@@ -1,9 +1,12 @@
 const { Activity, Company, Contact, Lead, ACTIVITY_TYPES } = require('../models');
 const ApiError = require('../utils/ApiError');
+const { getPointsForEvent, recalculateCompanyIntent } = require('./intentScoringService');
+
+const BURST_COOLDOWN_MS = 60 * 1000;
 
 async function getDemoCompanies() {
   return Company.find({ isArchived: false })
-    .select('_id name industry location companySize')
+    .select('_id name industry location companySize intentScore intentTier')
     .sort({ name: 1 })
     .limit(50);
 }
@@ -57,7 +60,8 @@ async function listActivities(query, currentUser) {
 }
 
 /**
- * Records a website visitor event and optionally creates a Contact + Lead on CONTACT_FORM.
+ * Records a website visitor event, guards against duplicates, recalculates buying intent,
+ * and optionally creates a Contact + Lead on CONTACT_FORM submissions.
  */
 async function recordActivity(payload) {
   const {
@@ -83,10 +87,31 @@ async function recordActivity(payload) {
     throw new ApiError(404, 'Target company not found.');
   }
 
-  const dedupeKey = `${company._id}:${sessionId.trim()}:${eventType}`;
-  const isContactOrBrochure = eventType === 'CONTACT_FORM' || eventType === 'BROCHURE_DOWNLOAD';
+  const cleanSession = sessionId.trim();
+  const dedupeKey = `${company._id}:${cleanSession}:${eventType}`;
+  const isBurstProtectedAction = eventType === 'CONTACT_FORM' || eventType === 'BROCHURE_DOWNLOAD';
 
-  if (!isContactOrBrochure) {
+  if (isBurstProtectedAction) {
+    const recentDuplicate = await Activity.findOne({
+      companyId: company._id,
+      sessionId: cleanSession,
+      eventType,
+      occurredAt: { $gte: new Date(Date.now() - BURST_COOLDOWN_MS) },
+    });
+    if (recentDuplicate) {
+      return {
+        activity: recentDuplicate,
+        duplicateSkipped: true,
+        repeatActivity: null,
+        createdLead: null,
+        intentSummary: {
+          intentScore: company.intentScore,
+          intentTier: company.intentTier,
+          scoreBreakdown: company.scoreBreakdown,
+        },
+      };
+    }
+  } else {
     const existingInSession = await Activity.findOne({ dedupeKey });
     if (existingInSession) {
       return {
@@ -94,18 +119,23 @@ async function recordActivity(payload) {
         duplicateSkipped: true,
         repeatActivity: null,
         createdLead: null,
+        intentSummary: {
+          intentScore: company.intentScore,
+          intentTier: company.intentTier,
+          scoreBreakdown: company.scoreBreakdown,
+        },
       };
     }
   }
 
-  // Detect returning visitor across distinct sessions on the first page event of a new session.
+  // Detect returning visitor across distinct sessions on the first event of a new session.
   let repeatActivity = null;
   if (eventType !== 'REPEATED_VISIT') {
     const priorDistinctSession = await Activity.findOne({
       companyId: company._id,
-      sessionId: { $ne: sessionId.trim() },
+      sessionId: { $ne: cleanSession },
     });
-    const repeatKey = `${company._id}:${sessionId.trim()}:REPEATED_VISIT`;
+    const repeatKey = `${company._id}:${cleanSession}:REPEATED_VISIT`;
     const repeatAlreadyRecorded = await Activity.findOne({ dedupeKey: repeatKey });
 
     if (priorDistinctSession && !repeatAlreadyRecorded) {
@@ -113,8 +143,9 @@ async function recordActivity(payload) {
         companyId: company._id,
         eventType: 'REPEATED_VISIT',
         page: page.trim(),
-        sessionId: sessionId.trim(),
+        sessionId: cleanSession,
         dedupeKey: repeatKey,
+        pointsAwarded: getPointsForEvent('REPEATED_VISIT'),
         metadata: { trigger: 'Returning session detected' },
         occurredAt: new Date(),
       });
@@ -125,11 +156,14 @@ async function recordActivity(payload) {
     companyId: company._id,
     eventType,
     page: page.trim(),
-    sessionId: sessionId.trim(),
+    sessionId: cleanSession,
     dedupeKey,
+    pointsAwarded: getPointsForEvent(eventType),
     metadata,
     occurredAt: new Date(),
   });
+
+  const intentSummary = await recalculateCompanyIntent(company._id);
 
   let createdLead = null;
   if (eventType === 'CONTACT_FORM' && createLead && enquiry) {
@@ -162,7 +196,8 @@ async function recordActivity(payload) {
       contactId: contactDoc ? contactDoc._id : null,
       assignedTo: company.assignedTo || null,
       status: 'New',
-      estimatedValue: company.companySize === 'Large' ? 1800000 : company.companySize === 'Medium' ? 850000 : 350000,
+      estimatedValue:
+        company.companySize === 'Large' ? 1800000 : company.companySize === 'Medium' ? 850000 : 350000,
       source: 'AureliaERP Contact Form',
       notes: enquiry.message
         ? [
@@ -186,6 +221,7 @@ async function recordActivity(payload) {
     duplicateSkipped: false,
     repeatActivity,
     createdLead,
+    intentSummary,
   };
 }
 

@@ -53,6 +53,7 @@ export function AureliaLayout() {
               <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] text-emerald-300 md:inline-flex">
                 Tracked: {lastEvent.eventType}
                 {lastEvent.repeatDetected ? ' + REPEATED_VISIT' : ''}
+                {lastEvent.intentScore !== undefined ? ` · Score ${lastEvent.intentScore}/100` : ''}
               </span>
             )}
             <Link

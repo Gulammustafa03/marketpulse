@@ -69,6 +69,8 @@ export function AureliaProvider({ children }) {
           page,
           duplicateSkipped: res.data.duplicateSkipped,
           repeatDetected: Boolean(res.data.repeatActivity),
+          intentScore: res.data.intentSummary?.intentScore,
+          intentTier: res.data.intentSummary?.intentTier,
           timestamp: new Date().toLocaleTimeString(),
         };
         setLastEvent(entry);

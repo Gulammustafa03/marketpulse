@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const connectDB = require('../config/db');
 const { Activity, Company } = require('../models');
+const { getPointsForEvent, recalculateCompanyIntent } = require('../services/intentScoringService');
 
 async function seedActivities() {
   await connectDB();
@@ -11,94 +12,77 @@ async function seedActivities() {
   }
 
   const byName = Object.fromEntries(companies.map((c) => [c.name, c]));
-  const abc = byName['ABC Jewellery Pvt. Ltd.'] || companies[0];
-  const zaveri = byName['Zaveri Heritage Jewels'] || companies[1] || companies[0];
 
-  const baseEvents = [
-    {
-      companyId: abc._id,
-      eventType: 'HOMEPAGE_VISIT',
-      page: '/erp-demo',
-      sessionId: 'sess-abc-001',
-      dedupeKey: `${abc._id}:sess-abc-001:HOMEPAGE_VISIT`,
-      metadata: { source: 'Direct' },
-      hoursAgo: 48,
-    },
-    {
-      companyId: abc._id,
-      eventType: 'PRODUCT_VISIT',
-      page: '/erp-demo/product',
-      sessionId: 'sess-abc-001',
-      dedupeKey: `${abc._id}:sess-abc-001:PRODUCT_VISIT`,
-      metadata: { section: 'Karigar & RFID Ledger' },
-      hoursAgo: 47,
-    },
-    {
-      companyId: abc._id,
-      eventType: 'PRICING_VISIT',
-      page: '/erp-demo/pricing',
-      sessionId: 'sess-abc-002',
-      dedupeKey: `${abc._id}:sess-abc-002:PRICING_VISIT`,
-      metadata: { planViewed: 'Enterprise' },
-      hoursAgo: 20,
-    },
-    {
-      companyId: abc._id,
-      eventType: 'REPEATED_VISIT',
-      page: '/erp-demo/pricing',
-      sessionId: 'sess-abc-002',
-      dedupeKey: `${abc._id}:sess-abc-002:REPEATED_VISIT`,
-      metadata: { trigger: 'Returning session detected' },
-      hoursAgo: 20,
-    },
-    {
-      companyId: abc._id,
-      eventType: 'BROCHURE_DOWNLOAD',
-      page: '/erp-demo/product',
-      sessionId: 'sess-abc-002',
-      dedupeKey: `${abc._id}:sess-abc-002:BROCHURE_DOWNLOAD`,
-      metadata: { asset: 'AureliaERP-Jewellery-Suite-Brochure.txt' },
-      hoursAgo: 19,
-    },
-    {
-      companyId: abc._id,
-      eventType: 'CONTACT_FORM',
-      page: '/erp-demo/contact',
-      sessionId: 'sess-abc-002',
-      dedupeKey: `${abc._id}:sess-abc-002:CONTACT_FORM`,
-      metadata: { contactName: 'Priya Patel', topic: 'Multi-branch ERP demo' },
-      hoursAgo: 18,
-    },
-    {
-      companyId: zaveri._id,
-      eventType: 'PRICING_VISIT',
-      page: '/erp-demo/pricing',
-      sessionId: 'sess-zav-001',
-      dedupeKey: `${zaveri._id}:sess-zav-001:PRICING_VISIT`,
-      metadata: { planViewed: 'Bullion Group' },
-      hoursAgo: 12,
-    },
+  const buildEvents = (companyName, events) => {
+    const company = byName[companyName];
+    if (!company) return [];
+    return events.map((ev) => ({
+      companyId: company._id,
+      eventType: ev.eventType,
+      page: ev.page,
+      sessionId: ev.sessionId,
+      dedupeKey: `${company._id}:${ev.sessionId}:${ev.eventType}`,
+      pointsAwarded: getPointsForEvent(ev.eventType),
+      metadata: ev.metadata || {},
+      occurredAt: new Date(Date.now() - ev.hoursAgo * 60 * 60 * 1000),
+    }));
+  };
+
+  // Matches the specification example: ABC Jewellery = 5 + 10 + 20 + 15 + 30 = 80 (High Intent)
+  const allEvents = [
+    ...buildEvents('ABC Jewellery Pvt. Ltd.', [
+      { eventType: 'HOMEPAGE_VISIT', page: '/erp-demo', sessionId: 'sess-abc-001', hoursAgo: 48 },
+      { eventType: 'PRODUCT_VISIT', page: '/erp-demo/product', sessionId: 'sess-abc-001', hoursAgo: 47 },
+      { eventType: 'PRICING_VISIT', page: '/erp-demo/pricing', sessionId: 'sess-abc-001', hoursAgo: 20 },
+      { eventType: 'BROCHURE_DOWNLOAD', page: '/erp-demo/product', sessionId: 'sess-abc-001', hoursAgo: 19 },
+      { eventType: 'CONTACT_FORM', page: '/erp-demo/contact', sessionId: 'sess-abc-001', hoursAgo: 18 },
+    ]),
+    ...buildEvents('Zaveri Heritage Jewels', [
+      { eventType: 'HOMEPAGE_VISIT', page: '/erp-demo', sessionId: 'sess-zav-001', hoursAgo: 72 },
+      { eventType: 'PRODUCT_VISIT', page: '/erp-demo/product', sessionId: 'sess-zav-001', hoursAgo: 71 },
+      { eventType: 'PRICING_VISIT', page: '/erp-demo/pricing', sessionId: 'sess-zav-002', hoursAgo: 24 },
+      { eventType: 'REPEATED_VISIT', page: '/erp-demo/pricing', sessionId: 'sess-zav-002', hoursAgo: 24 },
+      { eventType: 'BROCHURE_DOWNLOAD', page: '/erp-demo/product', sessionId: 'sess-zav-002', hoursAgo: 23 },
+      { eventType: 'CONTACT_FORM', page: '/erp-demo/contact', sessionId: 'sess-zav-002', hoursAgo: 22 },
+    ]),
+    ...buildEvents('Kundan Gold Craft LLP', [
+      { eventType: 'HOMEPAGE_VISIT', page: '/erp-demo', sessionId: 'sess-kun-001', hoursAgo: 40 },
+      { eventType: 'PRODUCT_VISIT', page: '/erp-demo/product', sessionId: 'sess-kun-001', hoursAgo: 39 },
+      { eventType: 'PRICING_VISIT', page: '/erp-demo/pricing', sessionId: 'sess-kun-002', hoursAgo: 15 },
+      { eventType: 'REPEATED_VISIT', page: '/erp-demo/pricing', sessionId: 'sess-kun-002', hoursAgo: 15 },
+    ]),
+    ...buildEvents('Solitaire Vault Retail', [
+      { eventType: 'HOMEPAGE_VISIT', page: '/erp-demo', sessionId: 'sess-sol-001', hoursAgo: 60 },
+      { eventType: 'PRODUCT_VISIT', page: '/erp-demo/product', sessionId: 'sess-sol-001', hoursAgo: 59 },
+    ]),
+    ...buildEvents('Surat Diamond Cutting Co.', [
+      { eventType: 'HOMEPAGE_VISIT', page: '/erp-demo', sessionId: 'sess-sur-001', hoursAgo: 30 },
+      { eventType: 'PRODUCT_VISIT', page: '/erp-demo/product', sessionId: 'sess-sur-001', hoursAgo: 29 },
+      { eventType: 'PRICING_VISIT', page: '/erp-demo/pricing', sessionId: 'sess-sur-002', hoursAgo: 10 },
+      { eventType: 'REPEATED_VISIT', page: '/erp-demo/pricing', sessionId: 'sess-sur-002', hoursAgo: 10 },
+      { eventType: 'CONTACT_FORM', page: '/erp-demo/contact', sessionId: 'sess-sur-002', hoursAgo: 9 },
+    ]),
   ];
 
-  for (const ev of baseEvents) {
+  // Clear previously seeded demo sessions for clean deterministic scores, then upsert.
+  await Activity.deleteMany({ sessionId: /^sess-/ });
+
+  for (const ev of allEvents) {
     await Activity.findOneAndUpdate(
       { dedupeKey: ev.dedupeKey },
-      {
-        $setOnInsert: {
-          companyId: ev.companyId,
-          eventType: ev.eventType,
-          page: ev.page,
-          sessionId: ev.sessionId,
-          dedupeKey: ev.dedupeKey,
-          metadata: ev.metadata,
-          occurredAt: new Date(Date.now() - ev.hoursAgo * 60 * 60 * 1000),
-        },
-      },
+      { $set: ev },
       { upsert: true, new: true }
     );
   }
 
-  console.log('[Seed] Sample visitor activities ensured.');
+  for (const company of companies) {
+    const count = await Activity.countDocuments({ companyId: company._id });
+    if (count > 0) {
+      await recalculateCompanyIntent(company._id);
+    }
+  }
+
+  console.log('[Seed] Visitor activities and recalculated intent scores ensured.');
   await mongoose.disconnect();
 }
 

@@ -11,6 +11,7 @@ import {
   Pencil,
   Phone,
   Plus,
+  RefreshCw,
   Target,
   Users,
 } from 'lucide-react';
@@ -47,6 +48,7 @@ export function CompanyDetailsPage() {
   const [companyModalOpen, setCompanyModalOpen] = useState(false);
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [leadModalOpen, setLeadModalOpen] = useState(false);
+  const [recalculating, setRecalculating] = useState(false);
 
   const loadCompany = useCallback(async () => {
     setLoading(true);
@@ -97,6 +99,18 @@ export function CompanyDetailsPage() {
   const handleCreateLead = async (payload) => {
     await api.post('/leads', payload);
     loadCompany();
+  };
+
+  const handleRecalculateIntent = async () => {
+    setRecalculating(true);
+    try {
+      await api.post(`/companies/${id}/recalculate-intent`);
+      await loadCompany();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setRecalculating(false);
+    }
   };
 
   if (loading) {
@@ -238,27 +252,57 @@ export function CompanyDetailsPage() {
 
           <Card
             className="lg:col-span-5"
-            title="Intent Signal Breakdown"
-            subtitle="Populated dynamically as visitor events are captured in Modules 4–5"
-          >
-            <dl className="space-y-2.5 text-xs">
-              {[
-                ['Homepage Visits', company.scoreBreakdown?.homepageVisit || 0],
-                ['Product Page Visits', company.scoreBreakdown?.productVisit || 0],
-                ['Pricing Page Visits', company.scoreBreakdown?.pricingVisit || 0],
-                ['Brochure Downloads', company.scoreBreakdown?.brochureDownload || 0],
-                ['Contact Form Enquiries', company.scoreBreakdown?.contactForm || 0],
-                ['Repeated Website Visits', company.scoreBreakdown?.repeatedVisit || 0],
-              ].map(([label, pts]) => (
-                <div
-                  key={label}
-                  className="flex items-center justify-between border-b border-[#F0EEE8] pb-2 last:border-0 last:pb-0"
+            title="Buying Intent Score Breakdown"
+            subtitle="Calculated on backend (+5/+10/+20/+15/+30/+10), capped at 100"
+            action={
+              canAssign && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={recalculating}
+                  onClick={handleRecalculateIntent}
                 >
-                  <dt className="text-[#5B616E]">{label}</dt>
-                  <dd className="font-mono font-semibold tabular-nums text-[#111318]">+{pts} pts</dd>
-                </div>
-              ))}
-            </dl>
+                  <RefreshCw className={`h-3.5 w-3.5 ${recalculating ? 'animate-spin' : ''}`} />
+                  Recalculate
+                </Button>
+              )
+            }
+          >
+            <div className="space-y-3 text-xs">
+              {[
+                ['Homepage Visit (+5)', company.scoreBreakdown?.homepageVisit || 0],
+                ['Product Page Visit (+10)', company.scoreBreakdown?.productVisit || 0],
+                ['Pricing Page Visit (+20)', company.scoreBreakdown?.pricingVisit || 0],
+                ['Brochure Download (+15)', company.scoreBreakdown?.brochureDownload || 0],
+                ['Contact Form Enquiry (+30)', company.scoreBreakdown?.contactForm || 0],
+                ['Repeated Visits (+10)', company.scoreBreakdown?.repeatedVisit || 0],
+              ].map(([label, pts]) => {
+                const widthPct = Math.min(100, pts);
+                return (
+                  <div key={label} className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#5B616E]">{label}</span>
+                      <span className="font-mono font-semibold tabular-nums text-[#111318]">
+                        +{pts} pts
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F0EEE8]">
+                      <div
+                        className="h-full rounded-full bg-[#B47B2B] transition-all"
+                        style={{ width: `${widthPct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+
+              <div className="mt-2 flex items-center justify-between border-t border-[#EFECE4] pt-2.5 text-[11px] text-[#5B616E]">
+                <span>Tier Rules: 0–39 Low · 40–69 Medium · 70–100 High</span>
+                <span className="font-mono font-semibold text-[#111318]">
+                  Score: {company.intentScore}/100
+                </span>
+              </div>
+            </div>
           </Card>
         </div>
       )}
@@ -407,6 +451,11 @@ export function CompanyDetailsPage() {
                         {act.eventType}
                       </Badge>
                       <span className="font-mono text-[#111318]">{act.page}</span>
+                      {act.pointsAwarded > 0 && (
+                        <Badge tone="emerald" mono>
+                          +{act.pointsAwarded} pts
+                        </Badge>
+                      )}
                     </div>
                     <div className="font-mono text-[11px] text-[#5B616E]">
                       Session: {act.sessionId}

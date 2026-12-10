@@ -9,8 +9,8 @@ const MODULE_PIPELINE = [
   { id: 'M1', name: 'Authentication & RBAC Users', branch: 'feat/module-1-auth-users', status: 'Done' },
   { id: 'M2', name: 'Company & Account Intelligence', branch: 'feat/module-2-companies', status: 'Done' },
   { id: 'M3', name: 'Contacts & 7-Stage Leads Pipeline', branch: 'feat/module-3-contacts-leads', status: 'Done' },
-  { id: 'M4', name: 'AureliaERP Demo & Activity Tracking', branch: 'feat/module-4-activity-tracking', status: 'Active' },
-  { id: 'M5', name: 'Buying Intent Scoring Engine', branch: 'feat/module-5-intent-scoring', status: 'Queued' },
+  { id: 'M4', name: 'AureliaERP Demo & Activity Tracking', branch: 'feat/module-4-activity-tracking', status: 'Done' },
+  { id: 'M5', name: 'Buying Intent Scoring Engine', branch: 'feat/module-5-intent-scoring', status: 'Active' },
   { id: 'M6', name: 'Targeted Marketing Campaigns', branch: 'feat/module-6-campaigns', status: 'Queued' },
   { id: 'M7', name: 'Aggregation Analytics Dashboard', branch: 'feat/module-7-analytics-dashboard', status: 'Queued' },
   { id: 'M8', name: 'Tasks & Real-Time Socket.IO Alerts', branch: 'feat/module-8-tasks-notifications', status: 'Queued' },
@@ -31,7 +31,7 @@ export function ModulePreviewPage({ apiStatus, loading, sectionTitle }) {
           <div>
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <Badge tone="gold" mono>
-                MODULE 4 · VISITOR TELEMETRY
+                MODULE 5 · INTENT SCORING
               </Badge>
               <Badge tone={apiStatus?.connected ? 'emerald' : 'amber'} mono>
                 {apiStatus?.connected ? 'API + MONGODB LIVE' : 'CONNECTING'}
@@ -100,7 +100,7 @@ export function ModulePreviewPage({ apiStatus, loading, sectionTitle }) {
                 <dt className="text-[#5B616E]">Active Branch</dt>
                 <dd className="inline-flex items-center gap-1 font-mono text-[#B47B2B]">
                   <GitBranch className="h-3.5 w-3.5" />
-                  feat/module-4-activity-tracking
+                  feat/module-5-intent-scoring
                 </dd>
               </div>
             </dl>

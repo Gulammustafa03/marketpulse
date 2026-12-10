@@ -32,6 +32,12 @@ router.patch(
   authorize('Admin', 'Sales Manager'),
   companyController.restoreCompany
 );
+router.post(
+  '/:id/recalculate-intent',
+  validateObjectId('id'),
+  authorize('Admin', 'Sales Manager'),
+  companyController.recalculateIntent
+);
 router.delete(
   '/:id',
   validateObjectId('id'),

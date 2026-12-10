@@ -1,5 +1,6 @@
 const asyncHandler = require('../utils/asyncHandler');
 const companyService = require('../services/companyService');
+const intentScoringService = require('../services/intentScoringService');
 
 const listCompanies = asyncHandler(async (req, res) => {
   const result = await companyService.listCompanies(req.query, req.user);
@@ -61,6 +62,15 @@ const deleteCompany = asyncHandler(async (req, res) => {
   });
 });
 
+const recalculateIntent = asyncHandler(async (req, res) => {
+  const intentSummary = await intentScoringService.recalculateCompanyIntent(req.params.id);
+  res.status(200).json({
+    success: true,
+    message: 'Company buying intent score recalculated.',
+    intentSummary,
+  });
+});
+
 module.exports = {
   listCompanies,
   getCompany,
@@ -69,4 +79,5 @@ module.exports = {
   archiveCompany,
   restoreCompany,
   deleteCompany,
+  recalculateIntent,
 };
