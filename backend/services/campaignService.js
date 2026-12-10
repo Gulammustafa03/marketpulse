@@ -9,6 +9,7 @@ const {
   COMPANY_SIZES,
 } = require('../models');
 const ApiError = require('../utils/ApiError');
+const { getRoleRecipientIds, notifyUsers } = require('./notificationService');
 
 function buildAudienceFilter({
   targetIndustry = '',
@@ -283,7 +284,21 @@ async function createCampaign(payload, currentUser) {
     );
   }
 
-  return getCampaignById(campaign._id);
+  const result = await getCampaignById(campaign._id);
+
+  if (result.analytics.totalTargetedCompanies > 0) {
+    const marketingIds = await getRoleRecipientIds(['Admin', 'Marketing Manager']);
+    await notifyUsers({
+      recipientIds: [currentUser._id, ...marketingIds],
+      type: 'CAMPAIGN_TARGET',
+      title: `Campaign Targeted ${result.analytics.totalTargetedCompanies} Accounts`,
+      message: `"${campaign.name}" matched ${result.analytics.totalTargetedCompanies} companies (${result.analytics.totalContactsTargeted} contacts).`,
+      entityType: 'Campaign',
+      entityId: campaign._id,
+    });
+  }
+
+  return result;
 }
 
 async function updateCampaign(campaignId, payload) {

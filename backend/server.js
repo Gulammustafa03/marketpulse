@@ -2,12 +2,14 @@ const http = require('http');
 const app = require('./app');
 const connectDB = require('./config/db');
 const env = require('./config/env');
+const { initSocket } = require('./config/socket');
 require('./models');
 
 async function startServer() {
   await connectDB();
 
   const server = http.createServer(app);
+  initSocket(server);
   server.listen(env.port, () => {
     console.log(`[MarketPulse API] Running in ${env.nodeEnv} mode on http://localhost:${env.port}`);
   });

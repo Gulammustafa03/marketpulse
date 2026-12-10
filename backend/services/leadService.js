@@ -1,5 +1,6 @@
 const { Company, Contact, Lead, User, LEAD_STATUSES } = require('../models');
 const ApiError = require('../utils/ApiError');
+const { getRoleRecipientIds, notifyUsers } = require('./notificationService');
 
 function populateLeadQuery(query) {
   return query
@@ -192,6 +193,17 @@ async function createLead(payload, currentUser) {
     await company.save();
   }
 
+  if (resolvedAssignedTo) {
+    await notifyUsers({
+      recipientIds: [resolvedAssignedTo],
+      type: 'LEAD_ASSIGNED',
+      title: 'New Lead Assigned',
+      message: `Lead "${lead.title}" for ${company.name} has been assigned to you.`,
+      entityType: 'Lead',
+      entityId: lead._id,
+    });
+  }
+
   return populateLeadQuery(Lead.findById(lead._id));
 }
 
@@ -224,6 +236,9 @@ async function updateLead(leadId, payload, currentUser) {
       lead.contactId = null;
     }
   }
+
+  const previousAssignedTo = lead.assignedTo?.toString() || null;
+  const previousStatus = lead.status;
 
   if (
     payload.assignedTo !== undefined &&
@@ -265,6 +280,31 @@ async function updateLead(leadId, payload, currentUser) {
   }
 
   await lead.save();
+
+  const nextAssignedTo = lead.assignedTo?.toString() || null;
+  if (nextAssignedTo && nextAssignedTo !== previousAssignedTo) {
+    await notifyUsers({
+      recipientIds: [nextAssignedTo],
+      type: 'LEAD_ASSIGNED',
+      title: 'Lead Reassigned to You',
+      message: `You were assigned "${lead.title}".`,
+      entityType: 'Lead',
+      entityId: lead._id,
+    });
+  }
+
+  if (lead.status !== previousStatus) {
+    const managerIds = await getRoleRecipientIds(['Admin', 'Sales Manager']);
+    await notifyUsers({
+      recipientIds: [lead.assignedTo, ...managerIds],
+      type: 'LEAD_STATUS_CHANGED',
+      title: `Lead Moved to ${lead.status}`,
+      message: `"${lead.title}" changed from ${previousStatus} to ${lead.status}.`,
+      entityType: 'Lead',
+      entityId: lead._id,
+    });
+  }
+
   return populateLeadQuery(Lead.findById(lead._id));
 }
 

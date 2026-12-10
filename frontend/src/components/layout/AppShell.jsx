@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Building2,
@@ -17,6 +17,7 @@ import {
   UserCircle2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useSocketNotifications } from '../../context/SocketContext';
 
 const ALL_ROLES = ['Admin', 'Sales Manager', 'Sales Representative', 'Marketing Manager'];
 
@@ -69,6 +70,7 @@ const NAV_SECTIONS = [
 export function AppShell({ children, apiStatus }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, logout } = useAuth();
+  const { unreadCount } = useSocketNotifications();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -136,7 +138,9 @@ export function AppShell({ children, apiStatus }) {
                           <span>{item.label}</span>
                         </span>
                         <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-[#8E94A0]">
-                          {item.badge}
+                          {item.to === '/notifications' && unreadCount > 0
+                            ? `${unreadCount}`
+                            : item.badge}
                         </span>
                       </NavLink>
                     </li>
@@ -203,6 +207,18 @@ export function AppShell({ children, apiStatus }) {
           </div>
 
           <div className="flex items-center gap-3">
+            <Link
+              to="/notifications"
+              className="relative rounded-lg border border-[#E4E1D8] bg-[#FAF9F6] p-1.5 text-[#111318] hover:border-[#B47B2B]"
+              aria-label="Notifications"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadCount > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B47B2B] px-1 font-mono text-[10px] font-bold text-white">
+                  {unreadCount}
+                </span>
+              )}
+            </Link>
             <div className="flex items-center gap-2 rounded-full border border-[#E4E1D8] bg-[#FAF9F6] px-3 py-1 text-xs">
               <span
                 className={`h-2 w-2 rounded-full ${

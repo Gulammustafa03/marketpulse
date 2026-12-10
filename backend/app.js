@@ -12,6 +12,8 @@ const leadRoutes = require('./routes/leadRoutes');
 const activityRoutes = require('./routes/activityRoutes');
 const campaignRoutes = require('./routes/campaignRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
+const taskRoutes = require('./routes/taskRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
@@ -39,6 +41,8 @@ app.use('/api/leads', leadRoutes);
 app.use('/api/activities', activityRoutes);
 app.use('/api/campaigns', campaignRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/tasks', taskRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

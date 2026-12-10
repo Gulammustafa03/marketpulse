@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import api from './services/api';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { SocketProvider } from './context/SocketContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AppShell } from './components/layout/AppShell';
 import { ModulePreviewPage } from './pages/ModulePreviewPage';
@@ -16,6 +17,8 @@ import { LeadsPage } from './pages/LeadsPage';
 import { CampaignsPage } from './pages/CampaignsPage';
 import { CampaignDetailsPage } from './pages/CampaignDetailsPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { TasksPage } from './pages/TasksPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 import { AureliaProvider } from './pages/demo/AureliaContext';
 import { AureliaLayout } from './pages/demo/AureliaLayout';
 import { DemoHomePage } from './pages/demo/DemoHomePage';
@@ -93,24 +96,11 @@ function AppRoutes({ apiStatus, healthLoading }) {
       <Route
         path="/tasks"
         element={wrapWithShell(
-          <ModulePreviewPage
-            apiStatus={apiStatus}
-            loading={healthLoading}
-            sectionTitle="Follow-Up Tasks — Scheduled for Module 8"
-          />,
+          <TasksPage />,
           ['Admin', 'Sales Manager', 'Sales Representative']
         )}
       />
-      <Route
-        path="/notifications"
-        element={wrapWithShell(
-          <ModulePreviewPage
-            apiStatus={apiStatus}
-            loading={healthLoading}
-            sectionTitle="Notifications Center — Scheduled for Module 8"
-          />
-        )}
-      />
+      <Route path="/notifications" element={wrapWithShell(<NotificationsPage />)} />
       <Route
         path="/erp-demo"
         element={
@@ -160,7 +150,9 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppRoutes apiStatus={apiStatus} healthLoading={healthLoading} />
+        <SocketProvider>
+          <AppRoutes apiStatus={apiStatus} healthLoading={healthLoading} />
+        </SocketProvider>
       </AuthProvider>
     </BrowserRouter>
   );

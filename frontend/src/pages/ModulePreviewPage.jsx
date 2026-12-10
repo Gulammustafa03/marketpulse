@@ -12,8 +12,8 @@ const MODULE_PIPELINE = [
   { id: 'M4', name: 'AureliaERP Demo & Activity Tracking', branch: 'feat/module-4-activity-tracking', status: 'Done' },
   { id: 'M5', name: 'Buying Intent Scoring Engine', branch: 'feat/module-5-intent-scoring', status: 'Done' },
   { id: 'M6', name: 'Targeted Marketing Campaigns', branch: 'feat/module-6-campaigns', status: 'Done' },
-  { id: 'M7', name: 'Aggregation Analytics Dashboard', branch: 'feat/module-7-analytics-dashboard', status: 'Active' },
-  { id: 'M8', name: 'Tasks & Real-Time Socket.IO Alerts', branch: 'feat/module-8-tasks-notifications', status: 'Queued' },
+  { id: 'M7', name: 'Aggregation Analytics Dashboard', branch: 'feat/module-7-analytics-dashboard', status: 'Done' },
+  { id: 'M8', name: 'Tasks & Real-Time Socket.IO Alerts', branch: 'feat/module-8-tasks-notifications', status: 'Active' },
 ];
 
 const SAMPLE_ACCOUNTS = [

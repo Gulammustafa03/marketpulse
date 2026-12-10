@@ -1,5 +1,6 @@
 const { Activity, Company } = require('../models');
 const ApiError = require('../utils/ApiError');
+const { getRoleRecipientIds, notifyUsers } = require('./notificationService');
 
 const EVENT_SCORE_RULES = {
   HOMEPAGE_VISIT: 5,
@@ -63,6 +64,7 @@ async function recalculateCompanyIntent(companyId) {
     }
   }
 
+  const previousScore = company.intentScore || 0;
   const normalizedScore = Math.min(100, rawTotal);
   const intentTier = classifyIntentScore(normalizedScore);
 
@@ -70,6 +72,18 @@ async function recalculateCompanyIntent(companyId) {
   company.intentTier = intentTier;
   company.scoreBreakdown = breakdown;
   await company.save();
+
+  if (previousScore < 70 && normalizedScore >= 70) {
+    const managerAdminIds = await getRoleRecipientIds(['Admin', 'Sales Manager']);
+    await notifyUsers({
+      recipientIds: [company.assignedTo, ...managerAdminIds],
+      type: 'HIGH_INTENT',
+      title: `High-Intent Account: ${company.name}`,
+      message: `${company.name} crossed into High Buying Intent (${normalizedScore}/100).`,
+      entityType: 'Company',
+      entityId: company._id,
+    });
+  }
 
   return {
     companyId: company._id,
