@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import api from '../services/api';
@@ -59,6 +60,9 @@ export function CompaniesPage() {
   const [banner, setBanner] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCompany, setEditingCompany] = useState(null);
+  const [nlQuery, setNlQuery] = useState('');
+  const [nlAppliedFilters, setNlAppliedFilters] = useState(null);
+  const [nlLoading, setNlLoading] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchInput), 300);
@@ -147,6 +151,8 @@ export function CompaniesPage() {
   const resetFilters = () => {
     setSearchInput('');
     setDebouncedSearch('');
+    setNlQuery('');
+    setNlAppliedFilters(null);
     setFilters({
       industry: '',
       location: '',
@@ -157,6 +163,32 @@ export function CompaniesPage() {
       sortOrder: 'desc',
       includeArchived: false,
     });
+  };
+
+  const handleNaturalSearch = async (e) => {
+    e.preventDefault();
+    if (!nlQuery.trim()) return;
+    setNlLoading(true);
+    setBanner(null);
+    try {
+      const res = await api.post('/ai/natural-search', { query: nlQuery.trim() });
+      const parsed = res.data.parsedFilters || {};
+      setNlAppliedFilters(parsed);
+      setFilters((prev) => ({
+        ...prev,
+        industry: parsed.industry || '',
+        location: parsed.location || '',
+        companySize: parsed.companySize || '',
+        status: parsed.status || '',
+        intentTier: parsed.intentTier || '',
+      }));
+      setCompanies(res.data.companies || []);
+      setPagination({ page: 1, totalPages: 1, total: res.data.count || 0 });
+    } catch (err) {
+      setBanner({ type: 'error', message: err.message });
+    } finally {
+      setNlLoading(false);
+    }
   };
 
   return (
@@ -224,6 +256,35 @@ export function CompaniesPage() {
         message={banner?.message}
         onClose={() => setBanner(null)}
       />
+
+      {/* Natural Language AI Search */}
+      <Card>
+        <form onSubmit={handleNaturalSearch} className="flex flex-wrap items-center gap-3">
+          <div className="relative min-w-[240px] flex-1">
+            <Sparkles className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#B47B2B]" />
+            <input
+              type="text"
+              placeholder='Ask in plain English, e.g. "Show me jewellery companies in Mumbai with high buying intent"'
+              value={nlQuery}
+              onChange={(e) => setNlQuery(e.target.value)}
+              className={`${inputBaseClass} pl-9`}
+            />
+          </div>
+          <Button type="submit" size="sm" variant="gold" disabled={nlLoading || !nlQuery.trim()}>
+            {nlLoading ? 'Parsing...' : 'AI Filter Search'}
+          </Button>
+          {nlAppliedFilters && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="text-[#5B616E]">Parsed:</span>
+              {Object.entries(nlAppliedFilters).map(([k, v]) => (
+                <Badge key={k} tone="gold" mono>
+                  {k}: {v}
+                </Badge>
+              ))}
+            </div>
+          )}
+        </form>
+      </Card>
 
       {/* Search, Filter & Sort Toolbar */}
       <Card>

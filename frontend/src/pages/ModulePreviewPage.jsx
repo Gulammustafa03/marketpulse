@@ -13,7 +13,8 @@ const MODULE_PIPELINE = [
   { id: 'M5', name: 'Buying Intent Scoring Engine', branch: 'feat/module-5-intent-scoring', status: 'Done' },
   { id: 'M6', name: 'Targeted Marketing Campaigns', branch: 'feat/module-6-campaigns', status: 'Done' },
   { id: 'M7', name: 'Aggregation Analytics Dashboard', branch: 'feat/module-7-analytics-dashboard', status: 'Done' },
-  { id: 'M8', name: 'Tasks & Real-Time Socket.IO Alerts', branch: 'feat/module-8-tasks-notifications', status: 'Active' },
+  { id: 'M8', name: 'Tasks & Real-Time Socket.IO Alerts', branch: 'feat/module-8-tasks-notifications', status: 'Done' },
+  { id: 'M9', name: 'AI Extensions, Postman & Final Docs', branch: 'feat/module-9-ai-polish-docs', status: 'Active' },
 ];
 
 const SAMPLE_ACCOUNTS = [

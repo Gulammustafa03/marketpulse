@@ -12,6 +12,7 @@ import {
   Phone,
   Plus,
   RefreshCw,
+  Sparkles,
   Target,
   Users,
 } from 'lucide-react';
@@ -49,6 +50,8 @@ export function CompanyDetailsPage() {
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [recalculating, setRecalculating] = useState(false);
+  const [aiSummary, setAiSummary] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
 
   const loadCompany = useCallback(async () => {
     setLoading(true);
@@ -110,6 +113,19 @@ export function CompanyDetailsPage() {
       setError(err.message);
     } finally {
       setRecalculating(false);
+    }
+  };
+
+  const handleGenerateSummary = async () => {
+    setAiLoading(true);
+    setError('');
+    try {
+      const res = await api.post(`/ai/account-summary/${id}`);
+      setAiSummary(res.data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setAiLoading(false);
     }
   };
 
@@ -220,7 +236,32 @@ export function CompanyDetailsPage() {
       </Card>
 
       {activeTab === 'overview' && (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-6">
+          <Card
+            title="AI Account Intelligence Summary"
+            subtitle="Synthesizes website telemetry, stakeholder coverage, and pipeline signals"
+            action={
+              <Button size="sm" variant="gold" disabled={aiLoading} onClick={handleGenerateSummary}>
+                <Sparkles className="h-3.5 w-3.5" />
+                {aiLoading ? 'Analyzing...' : aiSummary ? 'Refresh AI Summary' : 'Generate AI Summary'}
+              </Button>
+            }
+          >
+            {aiSummary ? (
+              <div className="space-y-2 text-xs leading-relaxed text-[#111318]">
+                <p>{aiSummary.summary}</p>
+                <div className="font-mono text-[10px] uppercase tracking-wider text-[#5B616E]">
+                  Engine: {aiSummary.provider} · Score {aiSummary.intentScore}/100 ({aiSummary.intentTier})
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-[#5B616E]">
+                Click <span className="font-semibold text-[#111318]">Generate AI Summary</span> for an instant briefing on {company.name}&apos;s buying readiness and next recommended action.
+              </p>
+            )}
+          </Card>
+
+          <div className="grid gap-6 lg:grid-cols-12">
           <Card className="lg:col-span-7" title="Firmographics & Account Ownership">
             <dl className="grid gap-4 text-xs sm:grid-cols-2">
               <div className="rounded-lg border border-[#F0EEE8] bg-[#FAF9F6] p-3.5">
@@ -304,6 +345,7 @@ export function CompanyDetailsPage() {
               </div>
             </div>
           </Card>
+          </div>
         </div>
       )}
 

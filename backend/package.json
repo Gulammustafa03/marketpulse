@@ -12,7 +12,8 @@
     "seed:crm": "node utils/seedContactsLeads.js",
     "seed:activities": "node utils/seedActivities.js",
     "seed:campaigns": "node utils/seedCampaigns.js",
-    "seed:tasks": "node utils/seedTasks.js"
+    "seed:tasks": "node utils/seedTasks.js",
+    "seed:all": "node utils/seedAll.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

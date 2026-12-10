@@ -21,6 +21,8 @@ import {
   IndianRupee,
   Megaphone,
   RefreshCw,
+  Send,
+  Sparkles,
   Target,
   TrendingUp,
   Trophy,
@@ -58,6 +60,9 @@ export function DashboardPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [assistantQuestion, setAssistantQuestion] = useState('Which companies should I contact today?');
+  const [assistantReply, setAssistantReply] = useState(null);
+  const [assistantLoading, setAssistantLoading] = useState(false);
 
   const loadAnalytics = useCallback(async () => {
     setLoading(true);
@@ -75,6 +80,20 @@ export function DashboardPage() {
   useEffect(() => {
     loadAnalytics();
   }, [loadAnalytics]);
+
+  const askAssistant = async (e) => {
+    e?.preventDefault();
+    if (!assistantQuestion.trim()) return;
+    setAssistantLoading(true);
+    try {
+      const res = await api.post('/ai/sales-assistant', { question: assistantQuestion.trim() });
+      setAssistantReply(res.data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setAssistantLoading(false);
+    }
+  };
 
   if (loading && !data) {
     return <LoadingSpinner label="Aggregating MongoDB revenue intelligence..." />;
@@ -159,6 +178,32 @@ export function DashboardPage() {
           Refresh Data
         </Button>
       </div>
+
+      {/* AI Sales Assistant */}
+      <Card
+        title="MarketPulse AI Sales Assistant"
+        subtitle="Ask for account prioritization, follow-up recommendations, or late-stage deal focus"
+        action={<Sparkles className="h-4 w-4 text-[#B47B2B]" />}
+      >
+        <form onSubmit={askAssistant} className="flex flex-wrap items-center gap-3">
+          <input
+            type="text"
+            value={assistantQuestion}
+            onChange={(e) => setAssistantQuestion(e.target.value)}
+            placeholder="Which companies should I contact today?"
+            className="min-w-[240px] flex-1 rounded-lg border border-[#E4E1D8] bg-[#FAF9F6] px-3 py-2 text-xs text-[#111318] focus:border-[#B47B2B] focus:outline-none"
+          />
+          <Button type="submit" size="sm" variant="gold" disabled={assistantLoading}>
+            <Send className="h-3.5 w-3.5" />
+            {assistantLoading ? 'Analyzing...' : 'Ask Assistant'}
+          </Button>
+        </form>
+        {assistantReply && (
+          <div className="mt-3 whitespace-pre-line rounded-xl border border-[#E8D5B5] bg-[#FAF9F6] p-4 text-xs leading-relaxed text-[#111318]">
+            {assistantReply.answer}
+          </div>
+        )}
+      </Card>
 
       <AlertBanner type="error" message={error} onClose={() => setError('')} />
 

@@ -28,6 +28,7 @@ export function CampaignFormModal({ open, onClose, onSave, editingCampaign = nul
   const [matchedCompanies, setMatchedCompanies] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [aiGenerating, setAiGenerating] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -110,6 +111,24 @@ export function CampaignFormModal({ open, onClose, onSave, editingCampaign = nul
     );
   };
 
+  const handleGenerateCopy = async () => {
+    setAiGenerating(true);
+    try {
+      const res = await api.post('/ai/campaign-generator', {
+        name: form.name,
+        targetIndustry: form.targetIndustry,
+        targetLocation: form.targetLocation,
+        targetCompanySizes: form.targetCompanySizes,
+        minIntentScore: form.minIntentScore,
+      });
+      setForm((prev) => ({ ...prev, description: res.data.description || prev.description }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setAiGenerating(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -178,13 +197,27 @@ export function CampaignFormModal({ open, onClose, onSave, editingCampaign = nul
         </div>
 
         <FormField label="Campaign Objective">
-          <textarea
-            rows={2}
-            placeholder="Describe offer, ERP modules promoted, and conversion goal..."
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            className={inputBaseClass}
-          />
+          <div className="space-y-2">
+            <textarea
+              rows={2}
+              placeholder="Describe offer, ERP modules promoted, and conversion goal..."
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              className={inputBaseClass}
+            />
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={aiGenerating}
+                onClick={handleGenerateCopy}
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#B47B2B]" />
+                {aiGenerating ? 'Generating Copy...' : 'Generate Copy with AI'}
+              </Button>
+            </div>
+          </div>
         </FormField>
 
         <div className="grid gap-4 sm:grid-cols-3">
