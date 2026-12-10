@@ -1,0 +1,151 @@
+{
+  "info": {
+    "name": "MarketPulse B2B Intelligence API",
+    "_postman_id": "a7b6c5d4-1122-4455-8899-marketpulse01",
+    "description": "Complete MERN API collection for MarketPulse Modules 0-9.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "companyId", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "01. Health Check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "02. Auth - Login (Admin)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.token) pm.collectionVariables.set('token', res.token);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@marketpulse.io\",\n  \"password\": \"MarketPulse@123\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "03. Auth - Current User",
+      "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+    },
+    {
+      "name": "04. Users - List (Admin)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/users?page=1&limit=10" }
+    },
+    {
+      "name": "05. Companies - List & Filter",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.companies && res.companies[0]) pm.collectionVariables.set('companyId', res.companies[0]._id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/companies?sortBy=intentScore&sortOrder=desc" }
+    },
+    {
+      "name": "06. Companies - Create",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Demo Jewels\",\n  \"industry\": \"Jewellery Retail\",\n  \"location\": \"Mumbai, India\",\n  \"employeeCount\": 120,\n  \"annualRevenue\": 75000000,\n  \"companySize\": \"Medium\",\n  \"status\": \"Prospect\"\n}"
+        },
+        "url": "{{baseUrl}}/companies"
+      }
+    },
+    {
+      "name": "07. Contacts - List",
+      "request": { "method": "GET", "url": "{{baseUrl}}/contacts" }
+    },
+    {
+      "name": "08. Leads - List Pipeline",
+      "request": { "method": "GET", "url": "{{baseUrl}}/leads" }
+    },
+    {
+      "name": "09. Activities - Record Pricing Visit",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyId\": \"{{companyId}}\",\n  \"eventType\": \"PRICING_VISIT\",\n  \"page\": \"/erp-demo/pricing\",\n  \"sessionId\": \"postman-sess-01\"\n}"
+        },
+        "url": "{{baseUrl}}/activities"
+      }
+    },
+    {
+      "name": "10. Campaigns - Preview Audience",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"targetIndustry\": \"Jewellery\",\n  \"targetLocation\": \"India\",\n  \"targetCompanySizes\": [\"Medium\", \"Large\"],\n  \"minIntentScore\": 60\n}"
+        },
+        "url": "{{baseUrl}}/campaigns/preview-audience"
+      }
+    },
+    {
+      "name": "11. Analytics - Dashboard",
+      "request": { "method": "GET", "url": "{{baseUrl}}/analytics/dashboard" }
+    },
+    {
+      "name": "12. Tasks - List",
+      "request": { "method": "GET", "url": "{{baseUrl}}/tasks" }
+    },
+    {
+      "name": "13. Notifications - List",
+      "request": { "method": "GET", "url": "{{baseUrl}}/notifications" }
+    },
+    {
+      "name": "14. AI - Natural Language Search",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"Show me jewellery companies in Mumbai with high buying intent\"\n}"
+        },
+        "url": "{{baseUrl}}/ai/natural-search"
+      }
+    },
+    {
+      "name": "15. AI - Sales Assistant",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"Which companies should I contact today?\"\n}"
+        },
+        "url": "{{baseUrl}}/ai/sales-assistant"
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "marketpulse-backend",
+  "version": "1.0.0",
+  "description": "MarketPulse B2B Sales & Marketing Intelligence Platform API",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed:users": "node utils/seedUsers.js",
+    "seed:companies": "node utils/seedCompanies.js",
+    "seed:crm": "node utils/seedContactsLeads.js",
+    "seed:activities": "node utils/seedActivities.js",
+    "seed:campaigns": "node utils/seedCampaigns.js",
+    "seed:tasks": "node utils/seedTasks.js",
+    "seed:all": "node utils/seedAll.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^8.9.5",
+    "morgan": "^1.10.0",
+    "socket.io": "^4.8.4"
+  }
+}
