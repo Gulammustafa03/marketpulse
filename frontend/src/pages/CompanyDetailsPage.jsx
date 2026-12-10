@@ -39,6 +39,7 @@ export function CompanyDetailsPage() {
   const [counts, setCounts] = useState({ contactsCount: 0, leadsCount: 0, activitiesCount: 0 });
   const [contacts, setContacts] = useState([]);
   const [leads, setLeads] = useState([]);
+  const [activities, setActivities] = useState([]);
   const [reps, setReps] = useState([]);
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(true);
@@ -51,17 +52,19 @@ export function CompanyDetailsPage() {
     setLoading(true);
     setError('');
     try {
-      const [companyRes, contactsRes, leadsRes] = await Promise.all([
+      const [companyRes, contactsRes, leadsRes, activitiesRes] = await Promise.all([
         api.get(`/companies/${id}`),
         api.get('/contacts', { params: { companyId: id, limit: 50 } }),
         hasRole('Admin', 'Sales Manager', 'Sales Representative')
           ? api.get('/leads', { params: { companyId: id, limit: 50 } })
           : Promise.resolve({ data: { leads: [] } }),
+        api.get('/activities', { params: { companyId: id, limit: 50 } }),
       ]);
       setCompany(companyRes.data.company);
       setCounts(companyRes.data.counts || { contactsCount: 0, leadsCount: 0, activitiesCount: 0 });
       setContacts(contactsRes.data.contacts || []);
       setLeads(leadsRes.data.leads || []);
+      setActivities(activitiesRes.data.activities || []);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -116,7 +119,7 @@ export function CompanyDetailsPage() {
     { id: 'overview', label: 'Overview', icon: Building2 },
     { id: 'contacts', label: `Contacts (${contacts.length})`, icon: Users },
     { id: 'leads', label: `Leads (${leads.length})`, icon: Target },
-    { id: 'timeline', label: `Activity Timeline (${counts.activitiesCount})`, icon: Activity },
+    { id: 'timeline', label: `Activity Timeline (${activities.length})`, icon: Activity },
   ];
 
   return (
@@ -364,11 +367,69 @@ export function CompanyDetailsPage() {
       )}
 
       {activeTab === 'timeline' && (
-        <EmptyState
-          icon={Activity}
-          title="Live Website Activity Timeline"
-          description="Tracked AureliaERP visits, brochure downloads, and enquiry events will stream here in Modules 4–5."
-        />
+        <Card
+          title="Website Visitor Activity Timeline"
+          subtitle="Live telemetry captured from the AureliaERP demonstration website"
+          action={
+            <Link
+              to="/erp-demo"
+              className="rounded-lg border border-[#E4E1D8] bg-[#FAF9F6] px-3 py-1.5 text-xs font-medium text-[#111318] hover:border-[#B47B2B]"
+            >
+              Simulate Visit on AureliaERP →
+            </Link>
+          }
+        >
+          {activities.length === 0 ? (
+            <EmptyState
+              icon={Activity}
+              title="No visitor activity recorded yet"
+              description="Open the AureliaERP Demo site, select this company in the Visitor Simulator bar, and browse pages to capture events."
+            />
+          ) : (
+            <div className="space-y-3">
+              {activities.map((act) => (
+                <div
+                  key={act._id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EFECE4] bg-[#FAF9F6] px-4 py-3 text-xs"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        tone={
+                          act.eventType === 'CONTACT_FORM' || act.eventType === 'PRICING_VISIT'
+                            ? 'emerald'
+                            : act.eventType === 'BROCHURE_DOWNLOAD'
+                            ? 'gold'
+                            : 'neutral'
+                        }
+                        mono
+                      >
+                        {act.eventType}
+                      </Badge>
+                      <span className="font-mono text-[#111318]">{act.page}</span>
+                    </div>
+                    <div className="font-mono text-[11px] text-[#5B616E]">
+                      Session: {act.sessionId}
+                      {act.metadata && Object.keys(act.metadata).length > 0
+                        ? ` · ${Object.entries(act.metadata)
+                            .map(([k, v]) => `${k}: ${v}`)
+                            .join(' | ')}`
+                        : ''}
+                    </div>
+                  </div>
+                  <div className="text-right font-mono text-[11px] text-[#5B616E]">
+                    {new Date(act.occurredAt || act.createdAt).toLocaleString('en-IN', {
+                      day: '2-digit',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
       )}
 
       <CompanyFormModal

@@ -1,0 +1,27 @@
+================================================================================
+AURELIA ERP — ENTERPRISE SUITE FOR JEWELLERY BUSINESSES
+Manufacturers · Bullion Wholesalers · Multi-Store Retailers
+================================================================================
+
+1. EXECUTIVE OVERVIEW
+AureliaERP is purpose-built for the jewellery value chain—connecting karigar
+job-work, hallmarking compliance, RFID vault inventory, live bullion rate
+hedging, and multi-branch POS billing in one unified platform.
+
+2. CORE MODULES
+- Karigar & Manufacturing Ledger: Track gross/net weight, wastage norms,
+  stone-setting loss, and casting batches in real time.
+- RFID & Barcode Vault Inventory: Instant stock audits across trays, safes,
+  and exhibition consignments.
+- BIS HUID & Hallmarking Compliance: Automated HUID tracking from assaying
+  center to retail invoice.
+- Multi-Branch Retail & GST Billing: Old gold exchange valuation, scheme
+  ledgers, and custom order tracking.
+
+3. IMPLEMENTATION TIERS
+- Atelier Edition: Up to 50 users · 1 Factory / Showroom
+- Enterprise Edition: Up to 300 users · Multi-Branch & RFID Sync
+- Bullion Group: Unlimited entities · Custom ERP Integrations
+
+Contact: enterprise@aureliaerp.io | Tracked by MarketPulse Intelligence
+================================================================================

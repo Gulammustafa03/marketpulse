@@ -9,7 +9,8 @@
     "dev": "node --watch server.js",
     "seed:users": "node utils/seedUsers.js",
     "seed:companies": "node utils/seedCompanies.js",
-    "seed:crm": "node utils/seedContactsLeads.js"
+    "seed:crm": "node utils/seedContactsLeads.js",
+    "seed:activities": "node utils/seedActivities.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

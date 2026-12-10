@@ -13,6 +13,13 @@ import { CompaniesPage } from './pages/CompaniesPage';
 import { CompanyDetailsPage } from './pages/CompanyDetailsPage';
 import { ContactsPage } from './pages/ContactsPage';
 import { LeadsPage } from './pages/LeadsPage';
+import { AureliaProvider } from './pages/demo/AureliaContext';
+import { AureliaLayout } from './pages/demo/AureliaLayout';
+import { DemoHomePage } from './pages/demo/DemoHomePage';
+import { DemoProductPage } from './pages/demo/DemoProductPage';
+import { DemoPricingPage } from './pages/demo/DemoPricingPage';
+import { DemoAboutPage } from './pages/demo/DemoAboutPage';
+import { DemoContactPage } from './pages/demo/DemoContactPage';
 
 function PublicOnlyRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
@@ -99,14 +106,18 @@ function AppRoutes({ apiStatus, healthLoading }) {
       />
       <Route
         path="/erp-demo"
-        element={wrapWithShell(
-          <ModulePreviewPage
-            apiStatus={apiStatus}
-            loading={healthLoading}
-            sectionTitle="AureliaERP Demo Microsite — Scheduled for Module 4"
-          />
-        )}
-      />
+        element={
+          <AureliaProvider>
+            <AureliaLayout />
+          </AureliaProvider>
+        }
+      >
+        <Route index element={<DemoHomePage />} />
+        <Route path="product" element={<DemoProductPage />} />
+        <Route path="pricing" element={<DemoPricingPage />} />
+        <Route path="about" element={<DemoAboutPage />} />
+        <Route path="contact" element={<DemoContactPage />} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
