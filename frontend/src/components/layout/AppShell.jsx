@@ -24,7 +24,7 @@ const NAV_SECTIONS = [
   {
     label: 'Intelligence',
     items: [
-      { to: '/', label: 'Command Center', icon: LayoutDashboard, badge: 'M0', roles: ALL_ROLES },
+      { to: '/', label: 'Dashboard', icon: LayoutDashboard, badge: 'M7', roles: ALL_ROLES },
       { to: '/companies', label: 'Companies', icon: Building2, badge: 'M2', roles: ALL_ROLES },
       { to: '/contacts', label: 'Contacts', icon: Users, badge: 'M3', roles: ALL_ROLES },
       {

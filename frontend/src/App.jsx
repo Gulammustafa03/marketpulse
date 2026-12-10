@@ -15,6 +15,7 @@ import { ContactsPage } from './pages/ContactsPage';
 import { LeadsPage } from './pages/LeadsPage';
 import { CampaignsPage } from './pages/CampaignsPage';
 import { CampaignDetailsPage } from './pages/CampaignDetailsPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { AureliaProvider } from './pages/demo/AureliaContext';
 import { AureliaLayout } from './pages/demo/AureliaLayout';
 import { DemoHomePage } from './pages/demo/DemoHomePage';
@@ -55,8 +56,9 @@ function AppRoutes({ apiStatus, healthLoading }) {
         }
       />
 
+      <Route path="/" element={wrapWithShell(<DashboardPage />)} />
       <Route
-        path="/"
+        path="/roadmap"
         element={wrapWithShell(
           <ModulePreviewPage apiStatus={apiStatus} loading={healthLoading} />
         )}
